@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}Importar - Precios API{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">
+            <i class="fas fa-file-excel"></i>
+            Importar Productos desde Excel
+        </h2>
+    </div>
+    
+    <div class="card-body">
+        <!-- Formulario de importación -->
+        <form method="POST" enctype="multipart/form-data" class="importar-form">
+            <div class="form-group">
+                <label for="archivo" class="form-label">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    Seleccionar archivo Excel
+                </label>
+                <div class="file-upload-wrapper">
+                    <input type="file" 
+                           id="archivo" 
+                           name="archivo" 
+                           class="form-input" 
+                           accept=".xlsx,.xls" 
+                           required
+                           onchange="updateFileName(this)">
+                    <label for="archivo" class="file-upload-label">
+                        <i class="fas fa-file-excel"></i>
+                        <span id="file-name">Haz clic o arrastra un archivo aquí</span>
+                    </label>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <button type="submit" class="btn btn-primary btn-lg w-full">
+                    <i class="fas fa-upload"></i>
+                    Importar Productos
+                </button>
+            </div>
+        </form>
+    </div>
+    
+    <!-- Instrucciones -->
+    <div class="card-footer">
+        <div class="instrucciones">
+            <h3>
+                <i class="fas fa-info-circle"></i>
+                Instrucciones de Importación
+            </h3>
+            <ul>
+                <li>
+                    <i class="fas fa-check-circle text-success"></i>
+                    El archivo debe estar en formato Excel (.xlsx o .xls)
+                </li>
+                <li>
+                    <i class="fas fa-check-circle text-success"></i>
+                    Las columnas deben incluir: <strong>Nombre del Teléfono, Precio, Almacenamiento, RAM, Red, Color, Vendedor, Batería, Estado, Código</strong>
+                </li>
+                <li>
+                    <i class="fas fa-check-circle text-success"></i>
+                    Los productos existentes se actualizarán según su <strong>código único</strong>
+                </li>
+                <li>
+                    <i class="fas fa-check-circle text-success"></i>
+                    Los productos nuevos se agregarán automáticamente
+                </li>
+            </ul>
+        </div>
+        
+        <!-- Formato esperado -->
+        <div class="formato-ejemplo mt-4">
+            <h4>
+                <i class="fas fa-table"></i>
+                Formato de Excel Esperado
+            </h4>
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Nombre del Teléfono</th>
+                            <th>Precio</th>
+                            <th>Almacenamiento</th>
+                            <th>RAM</th>
+                            <th>Red</th>
+                            <th>Color</th>
+                            <th>Vendedor</th>
+                            <th>Batería</th>
+                            <th>Estado</th>
+                            <th>Código</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Apple iPhone 15 Pro Max</td>
+                            <td>3049900</td>
+                            <td>256GB</td>
+                            <td>N/A</td>
+                            <td>5G</td>
+                            <td>Negro</td>
+                            <td>Imtecn</td>
+                            <td>N/A</td>
+                            <td>Nuevo</td>
+                            <td>16PIA256PN</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Acciones rápidas -->
+<div class="card mt-4">
+    <div class="card-body">
+        <h3 class="mb-3">
+            <i class="fas fa-bolt"></i>
+            Acciones Rápidas
+        </h3>
+        <div class="row">
+            <div class="col">
+                <a href="{{ url_for('web.productos') }}" class="btn btn-outline w-full">
+                    <i class="fas fa-list"></i>
+                    Ver Productos Actuales
+                </a>
+            </div>
+            <div class="col">
+                <a href="/api/v1/health" class="btn btn-secondary w-full" target="_blank">
+                    <i class="fas fa-code"></i>
+                    Probar API
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function updateFileName(input) {
+    const fileName = input.files[0]?.name || 'Haz clic o arrastra un archivo aquí';
+    document.getElementById('file-name').textContent = fileName;
+}
+
+// Drag and drop
+const fileInput = document.getElementById('archivo');
+const fileLabel = document.querySelector('.file-upload-label');
+
+['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+    fileLabel.addEventListener(eventName, preventDefaults, false);
+});
+
+function preventDefaults(e) {
+    e.preventDefault();
+    e.stopPropagation();
+}
+
+['dragenter', 'dragover'].forEach(eventName => {
+    fileLabel.addEventListener(eventName, () => {
+        fileLabel.style.borderColor = 'var(--primary-color)';
+        fileLabel.style.backgroundColor = 'var(--info-bg)';
+    });
+});
+
+['dragleave', 'drop'].forEach(eventName => {
+    fileLabel.addEventListener(eventName, () => {
+        fileLabel.style.borderColor = 'var(--border-color)';
+        fileLabel.style.backgroundColor = 'var(--bg-secondary)';
+    });
+});
+
+fileLabel.addEventListener('drop', (e) => {
+    const files = e.dataTransfer.files;
+    if (files.length) {
+        fileInput.files = files;
+        updateFileName(fileInput);
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block title %}Productos - Precios API{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2 class="card-title">
+            <i class="fas fa-search"></i>
+            Búsqueda de Productos
+        </h2>
+    </div>
+    
+    <div class="card-body">
+        <!-- Formulario de búsqueda -->
+        <div class="search-section">
+            <form method="GET" action="{{ url_for('web.productos') }}" class="search-form">
+                <input type="text" 
+                       name="q" 
+                       class="form-input search-input" 
+                       placeholder="Buscar por nombre, código, vendedor..." 
+                       value="{{ termino }}"
+                       autocomplete="off">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    <i class="fas fa-search"></i>
+                    Buscar
+                </button>
+                {% if termino %}
+                <a href="{{ url_for('web.productos') }}" class="btn btn-secondary">
+                    <i class="fas fa-times"></i>
+                    Limpiar
+                </a>
+                {% endif %}
+            </form>
+        </div>
+        
+        <!-- Estadísticas rápidas (opcional) -->
+        {% if productos %}
+        <div class="stats-grid">
+            <div class="stat-card">
+                <i class="fas fa-box" style="font-size: 2rem; margin-bottom: 0.5rem;"></i>
+                <h3>{{ productos|length }}</h3>
+                <p>Productos encontrados</p>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Tabla de productos (desktop) -->
+        {% if productos %}
+        <div class="table-responsive mobile-hidden">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th><i class="fas fa-mobile-alt"></i> Nombre del Teléfono</th>
+                        <th><i class="fas fa-dollar-sign"></i> Precio</th>
+                        <th><i class="fas fa-hdd"></i> Almacenamiento</th>
+                        <th><i class="fas fa-memory"></i> RAM</th>
+                        <th><i class="fas fa-signal"></i> Red</th>
+                        <th><i class="fas fa-palette"></i> Color</th>
+                        <th><i class="fas fa-store"></i> Vendedor</th>
+                        <th><i class="fas fa-battery-full"></i> Batería</th>
+                        <th><i class="fas fa-info-circle"></i> Estado</th>
+                        <th><i class="fas fa-barcode"></i> Código</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for producto in productos %}
+                    <tr>
+                        <td><strong>{{ producto.nombre }}</strong></td>
+                        <td><span class="badge badge-success">${{ "{:,.0f}".format(producto.precio) }}</span></td>
+                        <td>{{ producto.almacenamiento }}</td>
+                        <td>{{ producto.ram or 'N/A' }}</td>
+                        <td>{{ producto.red or 'N/A' }}</td>
+                        <td>{{ producto.color or 'N/A' }}</td>
+                        <td>{{ producto.vendedor or 'N/A' }}</td>
+                        <td>{{ producto.bateria or 'N/A' }}</td>
+                        <td>
+                            {% if producto.estado == 'Nuevo' %}
+                                <span class="badge badge-success">{{ producto.estado }}</span>
+                            {% else %}
+                                <span class="badge badge-info">{{ producto.estado }}</span>
+                            {% endif %}
+                        </td>
+                        <td><code>{{ producto.codigo }}</code></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Cards para móvil -->
+        <div class="mobile-visible">
+            <div class="table-responsive">
+                <table class="table table-mobile-cards">
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Precio</th>
+                            <th>Almacenamiento</th>
+                            <th>RAM</th>
+                            <th>Red</th>
+                            <th>Color</th>
+                            <th>Vendedor</th>
+                            <th>Batería</th>
+                            <th>Estado</th>
+                            <th>Código</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for producto in productos %}
+                        <tr>
+                            <td data-label="Nombre"><strong>{{ producto.nombre }}</strong></td>
+                            <td data-label="Precio"><span class="badge badge-success">${{ "{:,.0f}".format(producto.precio) }}</span></td>
+                            <td data-label="Almacenamiento">{{ producto.almacenamiento }}</td>
+                            <td data-label="RAM">{{ producto.ram or 'N/A' }}</td>
+                            <td data-label="Red">{{ producto.red or 'N/A' }}</td>
+                            <td data-label="Color">{{ producto.color or 'N/A' }}</td>
+                            <td data-label="Vendedor">{{ producto.vendedor or 'N/A' }}</td>
+                            <td data-label="Batería">{{ producto.bateria or 'N/A' }}</td>
+                            <td data-label="Estado">
+                                {% if producto.estado == 'Nuevo' %}
+                                    <span class="badge badge-success">{{ producto.estado }}</span>
+                                {% else %}
+                                    <span class="badge badge-info">{{ producto.estado }}</span>
+                                {% endif %}
+                            </td>
+                            <td data-label="Código"><code>{{ producto.codigo }}</code></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% else %}
+        <!-- Estado vacío -->
+        <div class="empty-state">
+            <i class="fas fa-inbox"></i>
+            <h3>No se encontraron productos</h3>
+            <p>{% if termino %}No hay resultados para "{{ termino }}"{% else %}Comienza importando un archivo Excel{% endif %}</p>
+            <a href="{{ url_for('web.importar') }}" class="btn btn-primary btn-lg">
+                <i class="fas fa-file-excel"></i>
+                Importar Productos
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
