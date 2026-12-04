@@ -15,9 +15,29 @@ def index():
 @web_bp.route('/productos')
 def productos():
     """Página de listado de productos."""
-    # TODO: implementar lógica de búsqueda y paginación
     termino = request.args.get('q', '')
-    resultados = buscar_precios(termino)
+    
+    # Si hay término de búsqueda, buscar productos
+    if termino and termino.strip():
+        resultados = buscar_precios(modelo=termino)
+    else:
+        # Si no hay búsqueda, mostrar todos los productos activos (limitado a 100)
+        from app.models import Producto
+        productos_query = Producto.query.filter_by(activo=True).limit(100).all()
+        resultados = [{
+            'id': p.id,
+            'nombre': p.nombre,
+            'precio': p.precio,
+            'almacenamiento': p.almacenamiento,
+            'ram': p.ram,
+            'red': p.red,
+            'color': p.color,
+            'vendedor': p.vendedor,
+            'bateria': p.bateria,
+            'estado': p.estado,
+            'codigo': p.codigo
+        } for p in productos_query]
+    
     return render_template('productos.html', productos=resultados, termino=termino)
 
 

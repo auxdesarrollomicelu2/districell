@@ -14,11 +14,33 @@ def health():
 
 @api_bp.route('/precios', methods=['GET'])
 def obtener_precios():
-    """Obtener lista de precios con filtros opcionales."""
-    # TODO: implementar lógica de búsqueda y filtrado
-    termino = request.args.get('q', '')
-    resultados = buscar_precios(termino)
-    return jsonify(resultados), 200
+    """
+    Obtener lista de precios filtrada por modelo.
+    
+    Query params:
+        modelo: Término de búsqueda por nombre del teléfono (obligatorio)
+    
+    Returns:
+        200: Lista de productos encontrados
+        400: Error si falta el parámetro modelo
+    """
+    modelo = request.args.get('modelo', '').strip()
+    
+    # Validar que el parámetro modelo sea obligatorio
+    if not modelo:
+        return jsonify({
+            "error": "modelo requerido",
+            "mensaje": "El parámetro 'modelo' es obligatorio para realizar la búsqueda"
+        }), 400
+    
+    # Buscar productos
+    resultados = buscar_precios(modelo=modelo)
+    
+    return jsonify({
+        "total": len(resultados),
+        "modelo_buscado": modelo,
+        "productos": resultados
+    }), 200
 
 
 @api_bp.route('/importar', methods=['POST'])
