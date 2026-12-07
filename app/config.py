@@ -13,15 +13,17 @@ def _database_url():
         raise RuntimeError('La variable DATABASE_URL existe pero está vacía')
     if url != url.strip():
         raise RuntimeError('DATABASE_URL tiene espacios al inicio o al final')
-    if not url.startswith(('postgresql://', 'postgresql+psycopg2://', 'postgres://')):
-        # Solo se muestran los primeros caracteres: nunca la contraseña.
+    esquema, separador, resto = url.partition('://')
+    # Acepta postgres://, postgresql:// y postgresql+<driver>://
+    if not separador or esquema.split('+')[0] not in ('postgres', 'postgresql'):
+        # Solo se muestra el esquema o el inicio: nunca la contraseña.
+        inicio = f'{esquema}://' if separador else url[:12]
         raise RuntimeError(
-            f'DATABASE_URL no empieza por postgresql:// (empieza por {url[:14]!r})'
+            f'DATABASE_URL no es una URL de PostgreSQL (empieza por {inicio!r})'
         )
-    # Algunos proveedores entregan postgres://, que SQLAlchemy 2 no acepta.
-    if url.startswith('postgres://'):
-        url = 'postgresql://' + url[len('postgres://'):]
-    return url
+    # El driver lo define el código (requirements.txt instala psycopg2),
+    # no la variable de entorno.
+    return f'postgresql+psycopg2://{resto}'
 
 
 class Config:
