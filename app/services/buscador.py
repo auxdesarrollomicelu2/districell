@@ -1,5 +1,6 @@
 from app.models import Producto
 from app.extensions import db
+import re
 import unicodedata
 
 
@@ -39,15 +40,32 @@ def buscar_precios(modelo=None):
     if not modelo or not modelo.strip():
         return []
     
-    # Normalizar el término de búsqueda
-    modelo_normalizado = normalizar_texto(modelo)
-    
+    # Normalizar el término de búsqueda (y colapsar espacios repetidos)
+    modelo_normalizado = ' '.join(normalizar_texto(modelo).split())
+
     # Buscar productos activos cuyo nombre_normalizado contenga el término
     productos = Producto.query.filter(
         Producto.activo == True,
         Producto.nombre_normalizado.ilike(f'%{modelo_normalizado}%')
     ).all()
-    
+
+    # Quedarse solo con coincidencias de palabras completas
+    # ("a35" no coincide con "a35e").
+    patron = re.compile(rf'(?<!\w){re.escape(modelo_normalizado)}(?!\w)')
+    productos = [
+        p for p in productos
+        if patron.search(' '.join(p.nombre_normalizado.split()))
+    ]
+
+    # Si hay productos cuyo nombre es exactamente el buscado, solo esos
+    # ("iphone 16" no trae "iphone 16 pro max").
+    exactos = [
+        p for p in productos
+        if ' '.join(p.nombre_normalizado.split()) == modelo_normalizado
+    ]
+    if exactos:
+        productos = exactos
+
     # Convertir a diccionarios para JSON
     resultado = []
     for producto in productos:
