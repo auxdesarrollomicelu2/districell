@@ -1,7 +1,7 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask import Blueprint, render_template, request, redirect, url_for, flash, send_file
 from app.models import Producto
 from app.services.buscador import buscar_precios
-from app.services.importador import importar_filas
+from app.services.importador import importar_filas, generar_plantilla
 
 web_bp = Blueprint('web', __name__)
 
@@ -45,18 +45,29 @@ def productos():
 def importar():
     """Página de importación de Excel."""
     if request.method == 'POST':
-        # TODO: implementar lógica de importación
         if 'archivo' not in request.files:
             flash('No se seleccionó archivo', 'error')
             return redirect(request.url)
-        
+
         archivo = request.files['archivo']
         if archivo.filename == '':
             flash('No se seleccionó archivo', 'error')
             return redirect(request.url)
-        
+
+        # Se muestra el resultado en la misma página (puede traer muchas filas
+        # con error, que no caben en un mensaje flash).
         resultado = importar_filas(archivo)
-        flash(f"Importación completada", 'success')
-        return redirect(url_for('web.productos'))
-    
+        return render_template('importar.html', resultado=resultado, archivo_nombre=archivo.filename)
+
     return render_template('importar.html')
+
+
+@web_bp.route('/importar/plantilla')
+def plantilla():
+    """Descarga la plantilla Excel de importación."""
+    return send_file(
+        generar_plantilla(),
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        as_attachment=True,
+        download_name='plantilla_productos.xlsx',
+    )

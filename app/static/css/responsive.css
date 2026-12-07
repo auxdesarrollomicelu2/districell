@@ -21,12 +21,8 @@
 
 /* Desktop: 1024px y superior */
 @media (min-width: 1024px) {
-    html {
-        font-size: 18px;
-    }
-    
     .main {
-        padding: var(--spacing-2xl);
+        padding: var(--spacing-xl);
     }
 }
 
@@ -43,10 +39,14 @@
         padding: var(--spacing-md);
     }
     
-    .header-brand h1 {
-        font-size: var(--font-size-xl);
+    .brand-name {
+        font-size: var(--font-size-lg);
     }
-    
+
+    .page-title {
+        font-size: var(--font-size-2xl);
+    }
+
     .nav {
         width: 100%;
         justify-content: space-around;
@@ -81,45 +81,15 @@
         flex-direction: column;
     }
     
-    .search-input {
+    .search-field {
         min-width: 100%;
     }
-    
-    /* Tabla responsive en móvil */
-    .table-mobile-cards {
-        display: block;
+
+    /* La tabla de productos hace scroll horizontal dentro de su tarjeta */
+    .card-table {
+        padding: 0;
     }
-    
-    .table-mobile-cards thead {
-        display: none;
-    }
-    
-    .table-mobile-cards tbody {
-        display: block;
-    }
-    
-    .table-mobile-cards tr {
-        display: block;
-        margin-bottom: var(--spacing-md);
-        background-color: var(--bg-primary);
-        border-radius: var(--radius-md);
-        box-shadow: var(--shadow-sm);
-        padding: var(--spacing-md);
-    }
-    
-    .table-mobile-cards td {
-        display: flex;
-        justify-content: space-between;
-        padding: var(--spacing-sm) 0;
-        border: none;
-    }
-    
-    .table-mobile-cards td::before {
-        content: attr(data-label);
-        font-weight: var(--font-weight-bold);
-        color: var(--text-secondary);
-    }
-    
+
     .stats-grid {
         grid-template-columns: 1fr;
     }

@@ -3,135 +3,146 @@
 {% block title %}Importar - Precios API{% endblock %}
 
 {% block content %}
-<div class="card">
-    <div class="card-header">
-        <h2 class="card-title">
-            <i class="fas fa-file-excel"></i>
-            Importar Productos desde Excel
-        </h2>
+<div class="page-header">
+    <h1 class="page-title">Importar productos</h1>
+    <p class="page-subtitle">Carga un Excel para crear productos nuevos y actualizar los existentes.</p>
+</div>
+
+{% if resultado %}
+<!-- Resultado de la importación -->
+<section class="mb-5" aria-labelledby="titulo-resultado">
+    <h2 id="titulo-resultado" class="section-title">Resultado de «{{ archivo_nombre }}»</h2>
+
+    {% set total_ok = resultado.insertados + resultado.actualizados + resultado.sin_cambios %}
+    {% if resultado.errores and total_ok == 0 %}
+        <div class="alert alert-error" role="alert">
+            <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
+            <span>No se importó ningún producto. Revisa los problemas de abajo.</span>
+        </div>
+    {% elif resultado.errores %}
+        <div class="alert alert-warning" role="status">
+            <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+            <span>Importación completada con {{ resultado.errores|length }} fila(s) con problemas. Las demás se guardaron.</span>
+        </div>
+    {% else %}
+        <div class="alert alert-success" role="status">
+            <i class="fas fa-check-circle" aria-hidden="true"></i>
+            <span>Importación completada sin errores.</span>
+        </div>
+    {% endif %}
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <p>Creados</p>
+            <strong>{{ resultado.insertados }}</strong>
+        </div>
+        <div class="stat-card">
+            <p>Actualizados</p>
+            <strong>{{ resultado.actualizados }}</strong>
+        </div>
+        <div class="stat-card">
+            <p>Sin cambios</p>
+            <strong>{{ resultado.sin_cambios }}</strong>
+        </div>
+        <div class="stat-card{% if resultado.errores %} stat-card-error{% endif %}">
+            <p>Con problemas</p>
+            <strong>{{ resultado.errores|length }}</strong>
+        </div>
     </div>
-    
+
+    {% if resultado.errores %}
+    <div class="card card-table">
+        <div class="table-responsive">
+            <table class="table">
+                <caption class="sr-only">Filas del Excel que no se importaron</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Fila del Excel</th>
+                        <th scope="col">Problema</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for error in resultado.errores %}
+                    <tr>
+                        <td>{% if error.fila %}<code>{{ error.fila }}</code>{% else %}General{% endif %}</td>
+                        <td>{{ error.mensaje }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+</section>
+{% endif %}
+
+<div class="card">
+    <div class="card-header card-header-actions">
+        <h2 class="card-title">
+            <i class="fas fa-file-excel" aria-hidden="true"></i>
+            Cargar archivo Excel
+        </h2>
+        <a href="{{ url_for('web.plantilla') }}" class="btn btn-outline btn-sm">
+            <i class="fas fa-download" aria-hidden="true"></i>
+            Descargar plantilla
+        </a>
+    </div>
+
     <div class="card-body">
         <!-- Formulario de importación -->
-        <form method="POST" enctype="multipart/form-data" class="importar-form">
+        <form method="POST" enctype="multipart/form-data" class="importar-form" id="form-importar">
             <div class="form-group">
-                <label for="archivo" class="form-label">
-                    <i class="fas fa-cloud-upload-alt"></i>
-                    Seleccionar archivo Excel
-                </label>
+                <label for="archivo" class="form-label">Selecciona el archivo (.xlsx)</label>
                 <div class="file-upload-wrapper">
-                    <input type="file" 
-                           id="archivo" 
-                           name="archivo" 
-                           class="form-input" 
-                           accept=".xlsx,.xls" 
+                    <input type="file"
+                           id="archivo"
+                           name="archivo"
+                           class="form-input"
+                           accept=".xlsx"
                            required
                            onchange="updateFileName(this)">
                     <label for="archivo" class="file-upload-label">
-                        <i class="fas fa-file-excel"></i>
+                        <i class="fas fa-cloud-upload-alt" aria-hidden="true"></i>
                         <span id="file-name">Haz clic o arrastra un archivo aquí</span>
                     </label>
                 </div>
             </div>
-            
+
             <div class="form-group">
-                <button type="submit" class="btn btn-primary btn-lg w-full">
-                    <i class="fas fa-upload"></i>
-                    Importar Productos
+                <button type="submit" class="btn btn-primary btn-lg w-full" id="btn-importar">
+                    <i class="fas fa-upload" aria-hidden="true"></i>
+                    <span>Importar productos</span>
                 </button>
+                <p class="form-hint" id="estado-importacion" role="status" aria-live="polite"></p>
             </div>
         </form>
     </div>
-    
+
     <!-- Instrucciones -->
     <div class="card-footer">
         <div class="instrucciones">
             <h3>
-                <i class="fas fa-info-circle"></i>
-                Instrucciones de Importación
+                <i class="fas fa-info-circle" aria-hidden="true"></i>
+                Cómo funciona
             </h3>
             <ul>
                 <li>
-                    <i class="fas fa-check-circle text-success"></i>
-                    El archivo debe estar en formato Excel (.xlsx o .xls)
+                    <i class="fas fa-check-circle text-success" aria-hidden="true"></i>
+                    <span>Columnas obligatorias: <strong>Nombre, Precio, Almacenamiento y Estado</strong>. Las demás (RAM, Red, Color, Vendedor, Batería, Código) son opcionales.</span>
                 </li>
                 <li>
-                    <i class="fas fa-check-circle text-success"></i>
-                    Las columnas deben incluir: <strong>Nombre del Teléfono, Precio, Almacenamiento, RAM, Red, Color, Vendedor, Batería, Estado, Código</strong>
+                    <i class="fas fa-check-circle text-success" aria-hidden="true"></i>
+                    <span>Las columnas se reconocen por su nombre, en cualquier orden. También se acepta «Nombre del Teléfono».</span>
                 </li>
                 <li>
-                    <i class="fas fa-check-circle text-success"></i>
-                    Los productos existentes se actualizarán según su <strong>código único</strong>
+                    <i class="fas fa-check-circle text-success" aria-hidden="true"></i>
+                    <span>Un producto se identifica por <strong>Nombre + Almacenamiento + Color + Estado + Vendedor</strong>: si ya existe se actualiza, si no existe se crea, y si nada cambió no se modifica.</span>
                 </li>
                 <li>
-                    <i class="fas fa-check-circle text-success"></i>
-                    Los productos nuevos se agregarán automáticamente
+                    <i class="fas fa-check-circle text-success" aria-hidden="true"></i>
+                    <span>Las filas con problemas se muestran con su número de fila y no impiden que se importen las demás.</span>
                 </li>
             </ul>
-        </div>
-        
-        <!-- Formato esperado -->
-        <div class="formato-ejemplo mt-4">
-            <h4>
-                <i class="fas fa-table"></i>
-                Formato de Excel Esperado
-            </h4>
-            <div class="table-responsive">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Nombre del Teléfono</th>
-                            <th>Precio</th>
-                            <th>Almacenamiento</th>
-                            <th>RAM</th>
-                            <th>Red</th>
-                            <th>Color</th>
-                            <th>Vendedor</th>
-                            <th>Batería</th>
-                            <th>Estado</th>
-                            <th>Código</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>Apple iPhone 15 Pro Max</td>
-                            <td>3049900</td>
-                            <td>256GB</td>
-                            <td>N/A</td>
-                            <td>5G</td>
-                            <td>Negro</td>
-                            <td>Imtecn</td>
-                            <td>N/A</td>
-                            <td>Nuevo</td>
-                            <td>16PIA256PN</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- Acciones rápidas -->
-<div class="card mt-4">
-    <div class="card-body">
-        <h3 class="mb-3">
-            <i class="fas fa-bolt"></i>
-            Acciones Rápidas
-        </h3>
-        <div class="row">
-            <div class="col">
-                <a href="{{ url_for('web.productos') }}" class="btn btn-outline w-full">
-                    <i class="fas fa-list"></i>
-                    Ver Productos Actuales
-                </a>
-            </div>
-            <div class="col">
-                <a href="/api/v1/health" class="btn btn-secondary w-full" target="_blank">
-                    <i class="fas fa-code"></i>
-                    Probar API
-                </a>
-            </div>
         </div>
     </div>
 </div>
@@ -177,6 +188,27 @@ fileLabel.addEventListener('drop', (e) => {
         fileInput.files = files;
         updateFileName(fileInput);
     }
+});
+
+// Spinner mientras se importa: bloquea el botón para evitar doble envío
+const form = document.getElementById('form-importar');
+const boton = document.getElementById('btn-importar');
+const contenidoBoton = boton.innerHTML;
+const estado = document.getElementById('estado-importacion');
+
+form.addEventListener('submit', () => {
+    boton.disabled = true;
+    boton.innerHTML = '<span class="spinner spinner-sm" aria-hidden="true"></span><span>Importando…</span>';
+    form.setAttribute('aria-busy', 'true');
+    estado.textContent = 'Procesando el archivo, esto puede tardar unos segundos. No cierres la página.';
+});
+
+// Si el usuario vuelve con el botón "atrás", restaurar el botón
+window.addEventListener('pageshow', () => {
+    boton.disabled = false;
+    boton.innerHTML = contenidoBoton;
+    form.removeAttribute('aria-busy');
+    estado.textContent = '';
 });
 </script>
 {% endblock %}

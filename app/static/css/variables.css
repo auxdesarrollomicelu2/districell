@@ -4,9 +4,10 @@
 
 :root {
     /* Colores principales */
-    --primary-color: #2563eb;
-    --primary-dark: #1e40af;
-    --primary-light: #3b82f6;
+    --primary-color: #4f46e5;
+    --primary-dark: #4338ca;
+    --primary-light: #6366f1;
+    --primary-soft: #eef2ff;
     
     --secondary-color: #64748b;
     --secondary-dark: #475569;
@@ -28,10 +29,17 @@
     --info-color: #3b82f6;
     --info-bg: #dbeafe;
     --info-border: #93c5fd;
-    
+
+    /* Texto oscuro sobre fondos de estado (contraste >= 4.5:1) */
+    --success-ink: #166534;
+    --success-soft: #dcfce7;
+    --error-ink: #991b1b;
+    --warning-ink: #92400e;
+    --info-ink: #1e40af;
+
     /* Colores de fondo */
     --bg-primary: #ffffff;
-    --bg-secondary: #f8fafc;
+    --bg-secondary: #f6f7fb;
     --bg-tertiary: #f1f5f9;
     --bg-dark: #1e293b;
     
@@ -78,9 +86,9 @@
     
     /* Border radius */
     --radius-sm: 0.25rem;
-    --radius-md: 0.375rem;
-    --radius-lg: 0.5rem;
-    --radius-xl: 0.75rem;
+    --radius-md: 0.625rem;
+    --radius-lg: 1rem;
+    --radius-xl: 1.25rem;
     --radius-full: 9999px;
     
     /* Transiciones */
@@ -94,6 +102,7 @@
     --max-width-lg: 1024px;
     --max-width-xl: 1280px;
     --max-width-2xl: 1536px;
+    --max-width-page: 1200px;
     
     /* Z-index */
     --z-dropdown: 1000;

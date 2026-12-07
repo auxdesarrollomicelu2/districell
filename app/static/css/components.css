@@ -62,20 +62,26 @@
 /* Cards */
 .card {
     background-color: var(--bg-primary);
+    border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-sm);
     padding: var(--spacing-xl);
-    transition: box-shadow var(--transition-base);
 }
 
-.card:hover {
-    box-shadow: var(--shadow-lg);
+/* Tarjeta que solo contiene una tabla: sin relleno interno */
+.card-table {
+    padding: 0;
+    overflow: hidden;
+}
+
+.card-table .table-responsive {
+    margin-bottom: 0;
 }
 
 .card-header {
     margin-bottom: var(--spacing-lg);
     padding-bottom: var(--spacing-md);
-    border-bottom: 2px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
 }
 
 .card-title {
@@ -97,31 +103,31 @@
 .badge {
     display: inline-flex;
     align-items: center;
-    padding: var(--spacing-xs) var(--spacing-sm);
-    font-size: var(--font-size-xs);
+    padding: 0.25rem 0.625rem;
+    font-size: var(--font-size-sm);
     font-weight: var(--font-weight-semibold);
     border-radius: var(--radius-full);
-    text-transform: uppercase;
+    white-space: nowrap;
 }
 
 .badge-success {
-    background-color: var(--success-bg);
-    color: var(--success-color);
+    background-color: var(--success-soft);
+    color: var(--success-ink);
 }
 
 .badge-error {
     background-color: var(--error-bg);
-    color: var(--error-color);
+    color: var(--error-ink);
 }
 
 .badge-warning {
     background-color: var(--warning-bg);
-    color: var(--warning-color);
+    color: var(--warning-ink);
 }
 
 .badge-info {
     background-color: var(--info-bg);
-    color: var(--info-color);
+    color: var(--info-ink);
 }
 
 /* Alertas / Flash messages */
@@ -140,26 +146,26 @@
 }
 
 .alert-success {
-    background-color: var(--success-bg);
-    color: var(--success-color);
+    background-color: var(--success-soft);
+    color: var(--success-ink);
     border-color: var(--success-color);
 }
 
 .alert-error {
     background-color: var(--error-bg);
-    color: var(--error-color);
+    color: var(--error-ink);
     border-color: var(--error-color);
 }
 
 .alert-warning {
     background-color: var(--warning-bg);
-    color: var(--warning-color);
+    color: var(--warning-ink);
     border-color: var(--warning-color);
 }
 
 .alert-info {
     background-color: var(--info-bg);
-    color: var(--info-color);
+    color: var(--info-ink);
     border-color: var(--info-color);
 }
 
@@ -180,10 +186,11 @@
 .form-textarea {
     width: 100%;
     padding: var(--spacing-sm) var(--spacing-md);
-    border: 2px solid var(--border-color);
+    border: 1px solid var(--border-color);
     border-radius: var(--radius-md);
     font-size: var(--font-size-base);
-    transition: all var(--transition-fast);
+    color: var(--text-primary);
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
     background-color: var(--bg-primary);
 }
 
@@ -192,11 +199,19 @@
 .form-textarea:focus {
     outline: none;
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
 }
 
 .form-input::placeholder {
-    color: var(--text-tertiary);
+    color: var(--text-secondary);
+}
+
+/* Botones y enlaces: foco visible al navegar con teclado */
+.btn:focus-visible,
+.nav-link:focus-visible,
+.header-brand:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
 }
 
 /* Tablas */
@@ -213,20 +228,30 @@
 }
 
 .table thead {
-    background-color: var(--bg-dark);
-    color: var(--text-inverse);
+    background-color: #f8fafc;
+    color: var(--text-secondary);
 }
 
 .table th {
-    padding: var(--spacing-md);
+    padding: 0.75rem var(--spacing-md);
     text-align: left;
+    font-size: var(--font-size-xs);
     font-weight: var(--font-weight-semibold);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
     white-space: nowrap;
+    border-bottom: 1px solid var(--border-color);
 }
 
 .table td {
-    padding: var(--spacing-md);
+    padding: 0.875rem var(--spacing-md);
     border-bottom: 1px solid var(--border-color);
+    font-size: var(--font-size-sm);
+    vertical-align: middle;
+}
+
+.table tbody tr:last-child td {
+    border-bottom: none;
 }
 
 .table tbody tr {
@@ -234,7 +259,12 @@
 }
 
 .table tbody tr:hover {
-    background-color: var(--bg-tertiary);
+    background-color: #f8fafc;
+}
+
+/* Tabla de productos: ancho mínimo para que las columnas no se aprieten */
+.table-products {
+    min-width: 1040px;
 }
 
 /* Loading spinner */
@@ -247,8 +277,52 @@
     animation: spin 1s linear infinite;
 }
 
+/* Spinner pequeño para botones (hereda el color del texto) */
+.spinner-sm {
+    display: inline-block;
+    width: 1.1em;
+    height: 1.1em;
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.4);
+    border-top-color: currentColor;
+}
+
 @keyframes spin {
     to { transform: rotate(360deg); }
+}
+
+/* Quienes prefieren menos movimiento ven el spinner más lento, no estático */
+@media (prefers-reduced-motion: reduce) {
+    .spinner {
+        animation-duration: 2.5s;
+    }
+}
+
+.btn:disabled {
+    opacity: 0.75;
+    cursor: progress;
+    transform: none;
+    box-shadow: none;
+}
+
+/* Cabecera de tarjeta con una acción a la derecha */
+.card-header-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--spacing-md);
+}
+
+.section-title {
+    font-size: var(--font-size-xl);
+    margin-bottom: var(--spacing-md);
+}
+
+.form-hint {
+    margin: var(--spacing-sm) 0 0;
+    font-size: var(--font-size-sm);
+    color: var(--text-secondary);
 }
 
 /* Iconos */
@@ -356,9 +430,9 @@
 /* Code tags */
 code {
     background-color: var(--bg-tertiary);
-    padding: var(--spacing-xs) var(--spacing-sm);
+    padding: 0.125rem var(--spacing-sm);
     border-radius: var(--radius-sm);
     font-family: var(--font-mono);
     font-size: 0.9em;
-    color: var(--error-color);
+    color: var(--text-primary);
 }
