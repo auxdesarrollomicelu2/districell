@@ -36,6 +36,9 @@ CAMPOS_ACTUALIZABLES = ('nombre', 'precio', 'ram', 'red', 'bateria', 'codigo')
 
 FILAS_PARA_BUSCAR_ENCABEZADO = 10
 
+# Texto que se guarda cuando un producto no tiene almacenamiento.
+SIN_DATO = 'N/A'
+
 # Encabezados de la plantilla descargable, en orden.
 ENCABEZADOS_PLANTILLA = {
     'nombre': 'Nombre', 'precio': 'Precio', 'almacenamiento': 'Almacenamiento',
@@ -176,7 +179,9 @@ def importar_filas(archivo):
             resultado["filas_leidas"] += 1
 
             datos = {campo: _texto(_celda(fila, columnas, campo)) for campo in COLUMNAS if campo != 'precio'}
-            faltan = [campo for campo in ('nombre', 'almacenamiento', 'estado') if not datos[campo]]
+            # Hay equipos sin dato de almacenamiento (vacío o N/A en el Excel)
+            datos['almacenamiento'] = datos['almacenamiento'] or SIN_DATO
+            faltan = [campo for campo in ('nombre', 'estado') if not datos[campo]]
             problemas = [f"falta {campo}" for campo in faltan]
             try:
                 datos['precio'] = _precio(_celda(fila, columnas, 'precio'))
@@ -203,7 +208,12 @@ def importar_filas(archivo):
                 resultado["insertados"] += 1
                 continue
 
-            cambios = {campo: datos[campo] for campo in CAMPOS_ACTUALIZABLES if getattr(producto, campo) != datos[campo]}
+            # Solo se actualizan las columnas que trae el archivo: una columna
+            # ausente no debe borrar lo que ya estaba guardado.
+            cambios = {
+                campo: datos[campo] for campo in CAMPOS_ACTUALIZABLES
+                if campo in columnas and getattr(producto, campo) != datos[campo]
+            }
             if not producto.activo:
                 cambios['activo'] = True
             if cambios:

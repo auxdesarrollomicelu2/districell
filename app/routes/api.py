@@ -30,7 +30,8 @@ def _linea_grupo(clave, grupo):
     """Arma la línea de texto de un grupo de precios."""
     nombre, almacenamiento, estado, precio = clave
     precio_txt = f'{precio:,}'.replace(',', '.')
-    linea = f'{nombre} {almacenamiento} ({estado}): ${precio_txt}.'
+    equipo = nombre if almacenamiento == 'N/A' else f'{nombre} {almacenamiento}'
+    linea = f'{equipo} ({estado}): ${precio_txt}.'
     if grupo['colores']:
         linea += f" Colores: {', '.join(grupo['colores'])}"
     if grupo['baterias']:
