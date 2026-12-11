@@ -1,15 +1,34 @@
+import re
 from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, jsonify, request
 from app.models import Producto
-from app.services.buscador import buscar_precios
+from app.services.buscador import buscar_por_modelo, normalizar_texto
 from app.services.importador import importar_filas
 
 api_bp = Blueprint('api', __name__, url_prefix='/api/v1')
 
 # America/Bogota es UTC-5 fijo (Colombia no usa horario de verano).
 ZONA_BOGOTA = timezone(timedelta(hours=-5), 'America/Bogota')
-MAX_GRUPOS = 5
+MAX_LINEAS = 15
+ORDEN_ESTADOS = ['nuevo', 'exhibicion', 'reacondicionado',
+                 'seminuevo grado a plus', 'usado grado a', 'usado']
+
+
+def _capacidad_gb(almacenamiento):
+    """'128GB' -> 128, '1TB' -> 1024, 'N/A' -> 0."""
+    m = re.match(r'(\d+)\s*(GB|TB)', almacenamiento, re.IGNORECASE)
+    if not m:
+        return 0
+    return int(m[1]) * (1024 if m[2].upper() == 'TB' else 1)
+
+
+def _orden(grupo):
+    """Orden de las líneas: nombre, capacidad, estado y precio."""
+    nombre, almacenamiento, estado, precio = grupo[0]
+    estado = normalizar_texto(estado)
+    posicion = ORDEN_ESTADOS.index(estado) if estado in ORDEN_ESTADOS else len(ORDEN_ESTADOS)
+    return (normalizar_texto(nombre), _capacidad_gb(almacenamiento), posicion, precio)
 
 
 def _agrupar_precios(productos):
@@ -22,8 +41,7 @@ def _agrupar_precios(productos):
             grupo['colores'].append(p['color'])
         if p['bateria'] and p['bateria'] not in grupo['baterias']:
             grupo['baterias'].append(p['bateria'])
-    ordenados = sorted(grupos.items(), key=lambda item: item[0][3])
-    return ordenados[:MAX_GRUPOS]
+    return sorted(grupos.items(), key=_orden)
 
 
 def _linea_grupo(clave, grupo):
@@ -62,7 +80,8 @@ def obtener_precios():
         modelo: Término de búsqueda por nombre del teléfono (obligatorio)
     
     Returns:
-        200: {"coincidencias", "texto", "actualizado_en"} con hasta 5 grupos
+        200: {"coincidencias", "texto", "actualizado_en"}; el texto trae hasta
+             15 líneas y coincidencias es el total encontrado
         400: Error si falta el parámetro modelo
     """
     modelo = request.args.get('modelo', '').strip()
@@ -72,11 +91,16 @@ def obtener_precios():
         return jsonify({"error": "modelo requerido"}), 400
 
     # Buscar productos y agruparlos
-    resultados = buscar_precios(modelo=modelo)
+    resultados = buscar_por_modelo(modelo)
     grupos = _agrupar_precios(resultados)
+    visibles = grupos[:MAX_LINEAS]
 
-    # Fecha más reciente entre los productos de los grupos devueltos
-    claves = {clave for clave, _ in grupos}
+    lineas = [_linea_grupo(clave, grupo) for clave, grupo in visibles]
+    if len(grupos) > MAX_LINEAS:
+        lineas.append('Hay más opciones; pregunta al cliente cuál busca.')
+
+    # Fecha más reciente entre los productos de las líneas devueltas
+    claves = {clave for clave, _ in visibles}
     fechas = [
         _fecha_bogota(p['actualizado_en'] or p['creado_en'])
         for p in resultados
@@ -86,7 +110,7 @@ def obtener_precios():
 
     return jsonify({
         "coincidencias": len(grupos),
-        "texto": "\n".join(_linea_grupo(clave, grupo) for clave, grupo in grupos),
+        "texto": "\n".join(lineas),
         "actualizado_en": max(fechas).isoformat() if fechas else None
     }), 200
 

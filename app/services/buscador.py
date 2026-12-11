@@ -66,23 +66,53 @@ def buscar_precios(modelo=None):
     if exactos:
         productos = exactos
 
-    # Convertir a diccionarios para JSON
-    resultado = []
-    for producto in productos:
-        resultado.append({
-            'id': producto.id,
-            'nombre': producto.nombre,
-            'precio': producto.precio,
-            'almacenamiento': producto.almacenamiento,
-            'ram': producto.ram,
-            'red': producto.red,
-            'color': producto.color,
-            'vendedor': producto.vendedor,
-            'bateria': producto.bateria,
-            'estado': producto.estado,
-            'codigo': producto.codigo,
-            'creado_en': producto.creado_en.isoformat() if producto.creado_en else None,
-            'actualizado_en': producto.actualizado_en.isoformat() if producto.actualizado_en else None
-        })
-    
-    return resultado
+    return [_a_diccionario(producto) for producto in productos]
+
+
+def _a_diccionario(producto):
+    """Convierte un producto en diccionario para la respuesta."""
+    return {
+        'id': producto.id,
+        'nombre': producto.nombre,
+        'precio': producto.precio,
+        'almacenamiento': producto.almacenamiento,
+        'ram': producto.ram,
+        'red': producto.red,
+        'color': producto.color,
+        'vendedor': producto.vendedor,
+        'bateria': producto.bateria,
+        'estado': producto.estado,
+        'codigo': producto.codigo,
+        'creado_en': producto.creado_en.isoformat() if producto.creado_en else None,
+        'actualizado_en': producto.actualizado_en.isoformat() if producto.actualizado_en else None
+    }
+
+
+def _nombre_comparable(texto):
+    """Minúsculas, sin acentos, espacios simples y sin 'apple' al inicio."""
+    palabras = normalizar_texto(texto).split()
+    if len(palabras) > 1 and palabras[0] == 'apple':
+        palabras = palabras[1:]
+    return ' '.join(palabras)
+
+
+def buscar_por_modelo(modelo):
+    """
+    Búsqueda de la API de precios (la página web usa buscar_precios).
+
+    Si algún producto se llama exactamente como lo buscado, devuelve solo esos
+    ("iphone 16" no trae "iphone 16 plus"). Si no, devuelve los que contengan
+    todas las palabras buscadas.
+    """
+    buscado = _nombre_comparable(modelo)
+    activos = Producto.query.filter(Producto.activo == True).all()
+
+    exactos = [p for p in activos if _nombre_comparable(p.nombre) == buscado]
+    if exactos:
+        return [_a_diccionario(p) for p in exactos]
+
+    palabras = set(buscado.split())
+    return [
+        _a_diccionario(p) for p in activos
+        if palabras <= set(normalizar_texto(p.nombre).split())
+    ]
